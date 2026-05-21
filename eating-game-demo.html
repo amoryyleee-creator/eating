@@ -1,0 +1,2440 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>吃饭游戏 Demo</title>
+  <style>
+    :root {
+      --bg: #fff8ec;
+      --panel: #fffef9;
+      --ink: #2f2418;
+      --muted: #7b6b5a;
+      --accent: #e36d34;
+      --accent-dark: #b9491e;
+      --cell: #f3dfbd;
+      --cell-border: #d4b486;
+      --good: #2f9e44;
+      --bad: #d9480f;
+      --warn: #f08c00;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #fff2d4, var(--bg));
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body.menu .app,
+    body.setup .app {
+      display: none;
+    }
+
+    body:not(.menu) .cover-screen,
+    body:not(.setup) .setup-screen {
+      display: none;
+    }
+
+    .screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .screen-card {
+      width: min(900px, 100%);
+      background: rgba(255, 254, 249, 0.94);
+      border: 1px solid #ead3ad;
+      border-radius: 28px;
+      padding: 34px;
+      box-shadow: 0 18px 50px rgba(113, 77, 35, 0.16);
+    }
+
+    .screen-card h1 {
+      font-size: 42px;
+      margin-bottom: 10px;
+    }
+
+    .screen-card h2 {
+      margin: 20px 0 10px;
+    }
+
+    .screen-card p {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 12px 0 18px;
+    }
+
+    .choice-card {
+      border: 2px solid #ead3ad;
+      background: #fff7e8;
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .choice-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(227, 109, 52, 0.16);
+    }
+
+    .app {
+      position: relative;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .reset-top {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+      padding-right: 92px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(88px, 1fr));
+      gap: 10px;
+      min-width: 520px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid #ead3ad;
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 14px rgba(113, 77, 35, 0.08);
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 20px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 360px 1fr 320px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 254, 249, 0.92);
+      border: 1px solid #ead3ad;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(113, 77, 35, 0.10);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .recipe {
+      width: 100%;
+      border: 1px solid #ead3ad;
+      background: #fff7e8;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+
+    .recipe:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .recipe strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .recipe span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #8d6e63;
+    }
+
+    button.ghost {
+      background: #f2dfc0;
+      color: var(--ink);
+    }
+
+    button:disabled {
+      background: #c9b8a3;
+      cursor: not-allowed;
+    }
+
+    .stomach-wrap {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+
+    .stomach {
+      display: grid;
+      grid-template-columns: repeat(var(--stomach-cols), 54px);
+      grid-auto-rows: 54px;
+      gap: 6px;
+      padding: 14px;
+      background: #f9d6b0;
+      border: 3px solid #c98556;
+      border-radius: 34px;
+    }
+
+    .cell {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--cell-border);
+      background: var(--cell);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.1;
+      padding: 2px;
+      user-select: none;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cell.valid {
+      outline: 3px solid rgba(47, 158, 68, 0.45);
+      background: #daf5d8;
+    }
+
+    .cell.invalid {
+      opacity: 0.7;
+    }
+
+    .cell.filled {
+      color: white;
+      border-color: rgba(0, 0, 0, 0.12);
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      z-index: 1;
+    }
+
+    .cell.filled.connect-right::after {
+      content: "";
+      position: absolute;
+      right: -7px;
+      top: 8px;
+      width: 8px;
+      height: 38px;
+      background: var(--dish-color);
+      border-top: 1px solid rgba(0, 0, 0, 0.12);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+      z-index: 2;
+    }
+
+    .cell.filled.connect-down::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      bottom: -7px;
+      width: 38px;
+      height: 8px;
+      background: var(--dish-color);
+      border-left: 1px solid rgba(0, 0, 0, 0.12);
+      border-right: 1px solid rgba(0, 0, 0, 0.12);
+      z-index: 2;
+    }
+
+    .cell.filled:not(.anchor) {
+      color: transparent;
+      text-shadow: none;
+    }
+
+    .cell.anchor {
+      z-index: 3;
+    }
+
+    .cell.remove-target {
+      outline: 3px solid rgba(217, 72, 15, 0.75);
+      filter: saturate(1.25);
+    }
+
+    .cell .order {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 10px;
+      opacity: 0.8;
+    }
+
+    .flavor-badge {
+      position: absolute;
+      right: -8px;
+      top: -10px;
+      min-width: 30px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #ffe066;
+      border: 2px solid #f08c00;
+      color: #5c3300;
+      font-size: 13px;
+      font-weight: 900;
+      text-shadow: none;
+      z-index: 5;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .float-text,
+    .delta-text,
+    .fly-score {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 99;
+      font-weight: 900;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .float-text {
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(47, 158, 68, 0.95);
+      color: white;
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+      transition: 0.5s ease;
+    }
+
+    .float-text.show {
+      opacity: 1;
+      transform: translateY(-20px) scale(1);
+    }
+
+    .fly-score {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #ffe066;
+      border: 2px solid #f08c00;
+      color: #5c3300;
+      transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.65s ease;
+    }
+
+    .delta-text {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 224, 102, 0.96);
+      border: 2px solid #f08c00;
+      color: #5c3300;
+      opacity: 0;
+      transform: translateY(6px) scale(0.9);
+      transition: 0.55s ease;
+    }
+
+    .delta-text.negative {
+      background: rgba(255, 201, 201, 0.96);
+      border-color: #d9480f;
+      color: #7c2400;
+    }
+
+    .delta-text.show {
+      opacity: 1;
+      transform: translateY(-22px) scale(1.08);
+    }
+
+    .pending {
+      width: 100%;
+      background: #fff7e8;
+      border: 1px dashed #d99c63;
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 88px;
+    }
+
+    .pending-title {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .dish-name {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .dish-meta {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .shape {
+      margin-top: 8px;
+      display: inline-grid;
+      gap: 3px;
+      background: #f6e4c7;
+      padding: 6px;
+      border-radius: 10px;
+    }
+
+    .mini {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--accent);
+    }
+
+    .mini.empty {
+      background: transparent;
+    }
+
+    .log {
+      height: 500px;
+      overflow: auto;
+      background: #241b14;
+      color: #ffe8c7;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .log p {
+      margin: 0 0 7px;
+    }
+
+    .ok {
+      color: #b2f2bb;
+    }
+
+    .fail {
+      color: #ffc9c9;
+    }
+
+    .tip {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .shop {
+      display: none;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #ddbf95;
+    }
+
+    .shop.active {
+      display: block;
+    }
+
+    body.shop-phase main {
+      grid-template-columns: 1fr 300px;
+    }
+
+    body.shop-phase .control-panel {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+
+    body.shop-phase .stomach-panel {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    body.shop-phase .info-panel {
+      display: none;
+    }
+
+    body.shop-phase .meal-ui {
+      display: none;
+    }
+
+    body.shop-phase .shop {
+      display: block;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    body.shop-phase .stomach {
+      transform: scale(0.72);
+      transform-origin: top center;
+      margin-bottom: -90px;
+    }
+
+    body.shop-phase .pending {
+      display: none;
+    }
+
+    body.shop-phase .log {
+      height: 220px;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .shop-grid .shop-card {
+      margin-bottom: 0;
+    }
+
+    .shop-card.sold-out {
+      opacity: 0.55;
+    }
+
+    .recipe-overview {
+      display: grid;
+      gap: 10px;
+      margin: 10px 0 16px;
+    }
+
+    .recipe-line {
+      display: block;
+      color: var(--muted);
+      line-height: 1.6;
+      white-space: normal;
+    }
+
+    .recipe-line .dish-link {
+      white-space: nowrap;
+    }
+
+    .tool-lanes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .tool-lane {
+      background: #fff7e8;
+      border: 1px solid #ead3ad;
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .tool-lane strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .tool-lane span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .shop-card {
+      border: 1px solid #ead3ad;
+      background: #fff7e8;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .shop-card strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .shop-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .recipe-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-buttons button {
+      padding: 7px 8px;
+      font-size: 12px;
+    }
+
+    .codex {
+      display: none;
+    }
+
+    .codex-card {
+      border: 1px solid #ead3ad;
+      background: #fff7e8;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .codex-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .codex-head strong {
+      font-size: 15px;
+    }
+
+    .codex-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .codex-shape {
+      display: inline-grid;
+      gap: 2px;
+      background: #f6e4c7;
+      padding: 5px;
+      border-radius: 9px;
+      margin-top: 6px;
+    }
+
+    .codex-mini {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--dish-color);
+    }
+
+    .codex-mini.empty {
+      background: transparent;
+    }
+
+    .dish-tooltip {
+      position: fixed;
+      z-index: 200;
+      width: 260px;
+      pointer-events: none;
+      background: #fffef9;
+      border: 3px solid #5c6b73;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      padding: 10px;
+      color: var(--ink);
+      display: none;
+    }
+
+    .dish-tooltip.visible {
+      display: block;
+    }
+
+    .dish-tooltip h3 {
+      margin: 0 0 8px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #263238;
+      color: white;
+      font-size: 18px;
+      letter-spacing: 0.4px;
+    }
+
+    .dish-tooltip .tooltip-body {
+      background: white;
+      border-radius: 8px;
+      padding: 8px;
+      line-height: 1.45;
+      font-size: 13px;
+    }
+
+    .dish-tooltip .tooltip-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 8px 0;
+    }
+
+    .dish-tooltip .tooltip-tag {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #ffe8cc;
+      color: #9a3412;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 1080px) {
+      header,
+      main {
+        grid-template-columns: 1fr;
+        display: block;
+      }
+
+      .stats {
+        min-width: 0;
+        margin-top: 12px;
+      }
+
+      main > * {
+        margin-bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="screen cover-screen">
+    <div class="screen-card">
+      <h1>极品美味挑战</h1>
+      <p>你是一名追求极品美味的食客。选择人物和初始菜谱，在有限胃部空间里不断上菜，吃掉，获得更多的美味值。</p>
+      <button id="coverStart">开始游戏</button>
+    </div>
+  </section>
+
+  <section class="screen setup-screen">
+    <div class="screen-card">
+      <h1>出发前准备</h1>
+      <h2>选择人物</h2>
+      <div id="setupCharacter" class="choice-grid"></div>
+      <h2>选择初始菜谱</h2>
+      <div id="setupRecipe"></div>
+      <div class="actions">
+        <button id="confirmStart">确认开始</button>
+        <button id="backToCover" class="ghost">返回封面</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app">
+    <button id="reset" class="ghost reset-top">重开 Demo</button>
+    <header>
+      <div>
+        <h1>吃饭游戏 Demo</h1>
+        <p class="subtitle">每回合是一顿饭。选择菜谱后，系统会从其中能放进当前胃空间的菜里随机一道，并随机填入胃里；停止后按位置顺序先结算技能，再结算美味值。</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>关卡</span><strong id="round">1</strong></div>
+        <div class="stat"><span>目标美味值</span><strong id="target">80</strong></div>
+        <div class="stat"><span>本顿美味</span><strong id="currentFlavor">0</strong></div>
+        <div class="stat"><span>当前占用</span><strong id="used">0/30</strong></div>
+        <div class="stat"><span>金币</span><strong id="coins">0</strong></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel control-panel">
+        <h2 class="meal-ui">选择菜谱上菜</h2>
+        <p class="tip" id="phaseText">吃饭阶段：选择菜谱上菜。</p>
+        <div id="recipes" class="meal-ui"></div>
+        <div class="actions meal-ui">
+          <button id="removeDish" class="secondary">删除菜：3</button>
+          <button id="settle">停止上菜并结算</button>
+        </div>
+        <div class="tool-lanes">
+          <div class="tool-lane">
+            <strong>主动道具</strong>
+            <span id="activeTools">无</span>
+          </div>
+          <div class="tool-lane">
+            <strong>被动道具</strong>
+            <span id="passiveTools">无</span>
+          </div>
+        </div>
+        <p class="tip meal-ui">规则：点菜谱后，会从该菜谱中筛选当前胃里能放下的菜，再随机一道菜和一个可放位置，直接填入胃里。</p>
+        <div id="shop" class="shop">
+          <h2>回合外准备</h2>
+          <div id="shopUpgrades" class="shop-grid">
+            <div class="shop-card">
+              <strong>扩展胃部空间</strong>
+              <span id="expandDesc">让胃从 4x4 逐步变大，提升可容纳菜品数量，也更容易塞入大菜。</span>
+              <button id="expandStomach">扩展胃部空间</button>
+            </div>
+            <div class="shop-card">
+              <strong>购买菜谱槽位</strong>
+              <span id="recipeDesc">新增一个系统命名菜谱，用于拆分随机池，例如大菜谱、小菜谱、功能菜谱。</span>
+              <button id="buyRecipe" class="secondary">购买菜谱槽位</button>
+            </div>
+            <div class="shop-card">
+              <strong>购买道具</strong>
+              <span id="toolOfferDesc">主动道具和被动道具都有可能出现。</span>
+              <button id="buyTool" class="secondary">购买道具</button>
+            </div>
+          </div>
+          <h2>当前菜谱</h2>
+          <div id="shopRecipes" class="recipe-overview"></div>
+          <h2>商品栏</h2>
+          <div class="shop-card">
+            <strong>橡皮擦</strong>
+            <span id="eraserDesc">选择一个菜谱中的一个有限数量菜品，使其数量 -1。每次购买后价格 x1.5；每回合结束进入商店时价格减半。</span>
+            <button id="buyEraser" class="secondary">购买橡皮擦</button>
+            <div id="eraserTargets" class="recipe-buttons"></div>
+          </div>
+          <div class="actions">
+            <button id="nextMeal">开始下一顿</button>
+          </div>
+          <h2>挑选菜品放入菜谱</h2>
+          <div id="shopDishes"></div>
+        </div>
+      </section>
+
+      <section class="panel stomach-wrap stomach-panel">
+        <h2>胃部空间</h2>
+        <div id="stomach" class="stomach"></div>
+        <div id="pending" class="pending">
+          <div class="pending-title">上菜提示</div>
+          <div>点击菜谱后会自动上菜。</div>
+        </div>
+      </section>
+
+      <section class="panel info-panel">
+        <h2>结算日志</h2>
+        <div id="log" class="log"></div>
+        <div class="codex">
+          <h2>菜品图鉴</h2>
+          <div id="codex"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="dishTooltip" class="dish-tooltip"></div>
+
+  <script>
+    const maxSize = 7;
+
+    const colors = {
+      meat: "#c44b31",
+      fried: "#d9822b",
+      staple: "#b08968",
+      fresh: "#2f9e44",
+      drink: "#1971c2",
+      sweet: "#d6336c",
+      spicy: "#e03131",
+      soup: "#f08c00"
+    };
+
+    const tagNames = {
+      meat: "肉类",
+      fried: "油炸",
+      staple: "主食",
+      fresh: "清爽",
+      drink: "饮品",
+      sweet: "甜品",
+      spicy: "辣味",
+      soup: "汤品"
+    };
+
+    const dishes = {
+      base22: {
+        name: "面包",
+        tags: ["meat"],
+        base: 18,
+        color: colors.meat,
+        shape: [[1, 1], [1, 1]],
+        maxCount: 1,
+        skillText: "大份满足：自己美味 +4。",
+        skill(ctx, dish) {
+          ctx.dishBonus[dish.uid] += 4;
+          ctx.logs.push(`${dish.name} 技能：大份满足，自己美味 +4。`);
+        }
+      },
+      base12: {
+        name: "青菜",
+        tags: ["fresh"],
+        base: 10,
+        color: colors.fresh,
+        shape: [[1, 1]],
+        maxCount: 1,
+        skillText: "本列每有一道油炸菜，所有菜基础美味 +1。",
+        skill(ctx, dish) {
+          const cnt = countLineTags(dish, "col", ["fried"]);
+          if (cnt > 0) {
+            ctx.globalBonus += cnt;
+            ctx.logs.push(`${dish.name} 技能：本列油炸菜 ${cnt} 道，所有菜基础美味 +${cnt}。`);
+          }
+        }
+      },
+      base21: {
+        name: "鱼",
+        tags: ["meat", "fresh"],
+        base: 14,
+        color: "#5c940d",
+        shape: [[1], [1]],
+        maxCount: 1,
+        skillText: "鲜味：自己美味 +3。",
+        skill(ctx, dish) {
+          ctx.dishBonus[dish.uid] += 3;
+          ctx.logs.push(`${dish.name} 技能：鲜味，自己美味 +3。`);
+        }
+      },
+      base11: {
+        name: "馒头",
+        tags: ["staple"],
+        base: 6,
+        color: colors.staple,
+        shape: [[1]],
+        unlimited: true,
+        skillText: "无",
+        skill(ctx, dish) {
+          ctx.logs.push(`${dish.name} 没有技能。`);
+        }
+      },
+      friedChicken: {
+        name: "炸鸡",
+        tags: ["fried", "meat"],
+        base: 18,
+        color: colors.fried,
+        shape: [[1, 1], [1, 0]],
+        maxCount: 2,
+        skillText: "周围每有一道饮品，油炸菜美味 +4。",
+        skill(ctx, dish) {
+          const cnt = countNeighborTags(dish, ["drink"]);
+          if (cnt > 0) {
+            ctx.tagBonus.fried += cnt * 4;
+            ctx.logs.push(`${dish.name} 技能：周围饮品 ${cnt} 道，油炸菜美味 +${cnt * 4}。`);
+          }
+        }
+      },
+      roastMeat: {
+        name: "烤肉",
+        tags: ["meat"],
+        base: 20,
+        color: colors.meat,
+        shape: [[1, 1, 1]],
+        skillText: "旁边有清爽菜时，自己美味 +8/道。",
+        skill(ctx, dish) {
+          const freshNeighbors = countNeighborTags(dish, ["fresh"]);
+          if (freshNeighbors > 0) {
+            ctx.dishBonus[dish.uid] += freshNeighbors * 8;
+            ctx.logs.push(`${dish.name} 技能：旁边有清爽菜，自己美味 +${freshNeighbors * 8}。`);
+          }
+        }
+      },
+      hotpotBeef: {
+        name: "火锅牛肉",
+        tags: ["meat", "spicy"],
+        base: 22,
+        color: colors.spicy,
+        shape: [[1, 1], [1, 1]],
+        skillText: "辣味上头：辣味菜美味 +6。",
+        skill(ctx, dish) {
+          ctx.tagBonus.spicy += 6;
+          ctx.logs.push(`${dish.name} 技能：辣味上头，辣味菜美味 +6。`);
+        }
+      },
+      rice: {
+        name: "米饭",
+        tags: ["staple"],
+        base: 10,
+        color: colors.staple,
+        shape: [[1, 1]],
+        skillText: "旁边有辣味菜时，下饭成功，自己美味 +10。",
+        skill(ctx, dish) {
+          const spicyNeighbors = countNeighborTags(dish, ["spicy"]);
+          if (spicyNeighbors > 0) {
+            ctx.dishBonus[dish.uid] += 10;
+            ctx.logs.push(`${dish.name} 技能：下饭成功，自己美味 +10。`);
+          }
+        }
+      },
+      pickle: {
+        name: "泡菜",
+        tags: ["fresh", "spicy"],
+        base: 8,
+        color: colors.fresh,
+        shape: [[1]],
+        skillText: "开胃：所有菜基础美味 +2。",
+        skill(ctx, dish) {
+          ctx.globalBonus += 2;
+          ctx.logs.push(`${dish.name} 技能：开胃，所有菜基础美味 +2。`);
+        }
+      },
+      lettuce: {
+        name: "生菜",
+        tags: ["fresh"],
+        base: 7,
+        color: colors.fresh,
+        shape: [[1]],
+        skillText: "包肉更香：肉类美味 +5。",
+        skill(ctx, dish) {
+          ctx.tagBonus.meat += 5;
+          ctx.logs.push(`${dish.name} 技能：包肉更香，肉类美味 +5。`);
+        }
+      },
+      sushi: {
+        name: "寿司",
+        tags: ["staple", "fresh"],
+        base: 14,
+        color: "#5c940d",
+        shape: [[1, 1]],
+        skillText: "精致小口：自己美味 +4。",
+        skill(ctx, dish) {
+          ctx.dishBonus[dish.uid] += 4;
+          ctx.logs.push(`${dish.name} 技能：精致小口，自己美味 +4。`);
+        }
+      },
+      tea: {
+        name: "乌龙茶",
+        tags: ["drink", "fresh"],
+        base: 6,
+        color: colors.drink,
+        shape: [[1]],
+        skillText: "强力解腻：所有菜基础美味 +2。",
+        skill(ctx, dish) {
+          ctx.globalBonus += 2;
+          ctx.logs.push(`${dish.name} 技能：强力解腻，所有菜基础美味 +2。`);
+        }
+      },
+      cola: {
+        name: "可乐",
+        tags: ["drink"],
+        base: 9,
+        color: colors.drink,
+        shape: [[1], [1]],
+        maxCount: 2,
+        skillText: "本行每有一道油炸菜，油炸菜美味 +3。",
+        skill(ctx, dish) {
+          const cnt = countLineTags(dish, "row", ["fried"]);
+          if (cnt > 0) {
+            ctx.tagBonus.fried += cnt * 3;
+            ctx.logs.push(`${dish.name} 技能：本行油炸菜 ${cnt} 道，油炸菜美味 +${cnt * 3}。`);
+          }
+        }
+      },
+      soup: {
+        name: "热汤",
+        tags: ["soup"],
+        base: 8,
+        color: colors.soup,
+        shape: [[1, 1], [0, 1]],
+        skillText: "暖胃：所有菜基础美味 +1。",
+        skill(ctx, dish) {
+          ctx.globalBonus += 1;
+          ctx.logs.push(`${dish.name} 技能：暖胃，所有菜基础美味 +1。`);
+        }
+      },
+      cake: {
+        name: "蛋糕",
+        tags: ["sweet"],
+        base: 24,
+        color: colors.sweet,
+        shape: [[1, 1], [1, 0]],
+        skillText: "饭后甜点：若在最后两道菜中，自己美味 +14；否则自己美味 -8。",
+        skill(ctx, dish) {
+          if (dish.order >= placed.length - 2) {
+            ctx.dishBonus[dish.uid] += 14;
+            ctx.logs.push(`${dish.name} 技能：饭后甜点，自己美味 +14。`);
+          } else {
+            ctx.dishBonus[dish.uid] -= 8;
+            ctx.logs.push(`${dish.name} 技能：甜品吃太早，自己美味 -8。`);
+          }
+        }
+      },
+      pudding: {
+        name: "布丁",
+        tags: ["sweet"],
+        base: 12,
+        color: colors.sweet,
+        shape: [[1]],
+        skillText: "清爽后吃甜更香：之前每吃过一道清爽菜，自己美味 +3。",
+        skill(ctx, dish) {
+          ctx.dishBonus[dish.uid] += countTagsBefore(dish.order, ["fresh"]) * 3;
+          ctx.logs.push(`${dish.name} 技能：清爽后吃甜更香。`);
+        }
+      },
+      fries: {
+        name: "薯条",
+        tags: ["fried", "staple"],
+        base: 10,
+        color: colors.fried,
+        shape: [[1, 1]],
+        skillText: "如果同行有饮品，自己美味 +8。",
+        skill(ctx, dish) {
+          if (countLineTags(dish, "row", ["drink"]) > 0) {
+            ctx.dishBonus[dish.uid] += 8;
+            ctx.logs.push(`${dish.name} 技能：同行有饮品，自己美味 +8。`);
+          }
+        }
+      },
+      onionRings: {
+        name: "洋葱圈",
+        tags: ["fried"],
+        base: 6,
+        color: colors.fried,
+        shape: [[1]],
+        maxCount: 2,
+        skillText: "周围每有一道油炸菜，自己美味 +4。",
+        skill(ctx, dish) {
+          const cnt = countNeighborTags(dish, ["fried"]);
+          if (cnt > 0) {
+            ctx.dishBonus[dish.uid] += cnt * 4;
+            ctx.logs.push(`${dish.name} 技能：周围油炸菜 ${cnt} 道，自己美味 +${cnt * 4}。`);
+          }
+        }
+      },
+      friedFish: {
+        name: "炸鱼排",
+        tags: ["fried", "meat"],
+        base: 20,
+        color: colors.fried,
+        shape: [[1, 1], [1, 1]],
+        maxCount: 2,
+        skillText: "如果相邻饮品，自己美味 +18。",
+        skill(ctx, dish) {
+          if (countNeighborTags(dish, ["drink"]) > 0) {
+            ctx.dishBonus[dish.uid] += 18;
+            ctx.logs.push(`${dish.name} 技能：相邻饮品，自己美味 +18。`);
+          }
+        }
+      },
+      milkTea: {
+        name: "奶茶",
+        tags: ["drink", "sweet"],
+        base: 10,
+        color: colors.drink,
+        shape: [[1, 1]],
+        skillText: "本列饮品菜美味 +6，甜品菜美味 +6。",
+        skill(ctx, dish) {
+          const drinks = countLineTags(dish, "col", ["drink"]);
+          if (drinks > 0) ctx.tagBonus.drink += 6;
+          ctx.tagBonus.sweet += 6;
+          ctx.logs.push(`${dish.name} 技能：本列有饮品，饮品菜美味 +6；甜品菜美味 +6。`);
+        }
+      },
+      friedShrimp: {
+        name: "炸虾",
+        tags: ["fried", "meat"],
+        base: 14,
+        color: colors.fried,
+        shape: [[1], [1]],
+        skillText: "如果在上半区，自己美味 +12；如果饮品不少于 2 道，自己美味 x1.1。",
+        skill(ctx, dish) {
+          if (dish.row < Math.floor(stomachRows / 2)) {
+            ctx.dishBonus[dish.uid] += 12;
+            ctx.logs.push(`${dish.name} 技能：在上半区，自己美味 +12。`);
+          }
+          if (countTag("drink") >= 2) {
+            multiplyDish(ctx, dish.uid, 1.1);
+            ctx.logs.push(`${dish.name} 技能：饮品不少于 2 道，自己美味 x1.1。`);
+          }
+        }
+      },
+      cheeseHotdog: {
+        name: "芝士热狗",
+        tags: ["fried", "meat", "staple"],
+        base: 16,
+        color: colors.fried,
+        shape: [[1, 1, 1]],
+        maxCount: 2,
+        skillText: "每拥有一种不同标签，自己美味 +5；若同时有油炸/肉类/主食，自己美味 x1.15。",
+        skill(ctx, dish) {
+          const tagCount = new Set(placed.flatMap(item => item.tags)).size;
+          ctx.dishBonus[dish.uid] += tagCount * 5;
+          ctx.logs.push(`${dish.name} 技能：本回合 ${tagCount} 种标签，自己美味 +${tagCount * 5}。`);
+          if (["fried", "meat", "staple"].every(tag => dish.tags.includes(tag))) {
+            multiplyDish(ctx, dish.uid, 1.15);
+            ctx.logs.push(`${dish.name} 技能：油炸肉类主食齐全，自己美味 x1.15。`);
+          }
+        }
+      },
+      sauceCup: {
+        name: "蘸酱杯",
+        tags: ["fried"],
+        base: 5,
+        color: colors.fried,
+        shape: [[1]],
+        maxCount: 2,
+        skillText: "周围每有一种不同标签，自己美味 +6。",
+        skill(ctx, dish) {
+          const tags = neighborTagSet(dish);
+          if (tags.size > 0) {
+            ctx.dishBonus[dish.uid] += tags.size * 6;
+            ctx.logs.push(`${dish.name} 技能：周围 ${tags.size} 种标签，自己美味 +${tags.size * 6}。`);
+          }
+        }
+      },
+      trayFries: {
+        name: "托盘薯条",
+        tags: ["fried", "staple"],
+        base: 12,
+        color: colors.fried,
+        shape: [[1, 1, 1]],
+        maxCount: 2,
+        skillText: "本行每有一道饮品或油炸菜，自己美味 +4。",
+        skill(ctx, dish) {
+          const cnt = countLineTags(dish, "row", ["drink", "fried"]);
+          if (cnt > 0) {
+            ctx.dishBonus[dish.uid] += cnt * 4;
+            ctx.logs.push(`${dish.name} 技能：本行饮品/油炸 ${cnt} 道，自己美味 +${cnt * 4}。`);
+          }
+        }
+      },
+      lemonSoda: {
+        name: "柠檬汽水",
+        tags: ["drink", "fresh"],
+        base: 7,
+        color: colors.drink,
+        shape: [[1]],
+        maxCount: 2,
+        skillText: "所在列每有一道油炸菜，油炸菜美味 +2。",
+        skill(ctx, dish) {
+          const cnt = countLineTags(dish, "col", ["fried"]);
+          if (cnt > 0) {
+            ctx.tagBonus.fried += cnt * 2;
+            ctx.logs.push(`${dish.name} 技能：本列油炸菜 ${cnt} 道，油炸菜美味 +${cnt * 2}。`);
+          }
+        }
+      },
+      iceCola: {
+        name: "冰可乐",
+        tags: ["drink"],
+        base: 8,
+        color: colors.drink,
+        shape: [[1]],
+        maxCount: 2,
+        skillText: "油炸菜美味 +10；若油炸菜不少于 3 道，油炸菜美味 x1.1。",
+        skill(ctx, dish) {
+          ctx.tagBonus.fried += 10;
+          ctx.logs.push(`${dish.name} 技能：油炸菜美味 +10。`);
+          if (countTag("fried") >= 3) {
+            multiplyTag(ctx, "fried", 1.1);
+            ctx.logs.push(`${dish.name} 技能：油炸菜不少于 3 道，油炸菜美味 x1.1。`);
+          }
+        }
+      },
+      friedPlatter: {
+        name: "炸物拼盘",
+        tags: ["fried"],
+        base: 32,
+        color: colors.fried,
+        shape: [[1, 1, 1], [1, 1, 1]],
+        maxCount: 1,
+        skillText: "每有一道油炸菜，自己美味 +8；若油炸菜不少于 5 道，自己美味 x1.5。",
+        skill(ctx, dish) {
+          const cnt = countTag("fried");
+          ctx.dishBonus[dish.uid] += cnt * 8;
+          ctx.logs.push(`${dish.name} 技能：油炸菜 ${cnt} 道，自己美味 +${cnt * 8}。`);
+          if (cnt >= 5) {
+            multiplyDish(ctx, dish.uid, 1.5);
+            ctx.logs.push(`${dish.name} 技能：油炸菜不少于 5 道，自己美味 x1.5。`);
+          }
+        }
+      },
+      happyBucket: {
+        name: "快乐桶",
+        tags: ["fried", "meat"],
+        base: 45,
+        color: colors.fried,
+        shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+        maxCount: 1,
+        skillText: "油炸菜美味 +12；所有油炸菜美味 x1.25。",
+        skill(ctx, dish) {
+          ctx.tagBonus.fried += 12;
+          multiplyTag(ctx, "fried", 1.25);
+          ctx.logs.push(`${dish.name} 技能：油炸菜美味 +12，油炸菜美味 x1.25。`);
+        }
+      },
+      doubleCola: {
+        name: "双倍可乐",
+        tags: ["drink"],
+        base: 12,
+        color: colors.drink,
+        shape: [[1, 1]],
+        maxCount: 2,
+        skillText: "油炸菜美味 +10；若胃部占用超过 70%，再 +8；油炸菜美味 x1.2。",
+        skill(ctx, dish) {
+          ctx.tagBonus.fried += 10;
+          ctx.logs.push(`${dish.name} 技能：油炸菜美味 +10。`);
+          if (usedCells() / totalCells() >= 0.7) {
+            ctx.tagBonus.fried += 8;
+            ctx.logs.push(`${dish.name} 技能：胃部占用超过 70%，油炸菜再 +8。`);
+          }
+          multiplyTag(ctx, "fried", 1.2);
+          ctx.logs.push(`${dish.name} 技能：油炸菜美味 x1.2。`);
+        }
+      },
+      goldenChicken: {
+        name: "黄金炸鸡",
+        tags: ["fried", "meat"],
+        base: 30,
+        color: colors.fried,
+        shape: [[1, 1], [1, 0], [1, 1]],
+        maxCount: 1,
+        skillText: "每有一道饮品，自己美味 +15；若饮品不少于 3 道，自己美味 x2。",
+        skill(ctx, dish) {
+          const drinks = countTag("drink");
+          ctx.dishBonus[dish.uid] += drinks * 15;
+          ctx.logs.push(`${dish.name} 技能：饮品 ${drinks} 道，自己美味 +${drinks * 15}。`);
+          if (drinks >= 3) {
+            multiplyDish(ctx, dish.uid, 2);
+            ctx.logs.push(`${dish.name} 技能：饮品不少于 3 道，自己美味 x2。`);
+          }
+        }
+      },
+      lateSnack: {
+        name: "罪恶夜宵",
+        tags: ["fried", "sweet"],
+        base: 24,
+        color: colors.sweet,
+        shape: [[1, 1], [1, 1]],
+        maxCount: 1,
+        skillText: "如果是最后 3 道结算的菜，所有油炸菜美味 x1.3。",
+        skill(ctx, dish) {
+          if (dish.order >= placed.length - 3) {
+            multiplyTag(ctx, "fried", 1.3);
+            ctx.logs.push(`${dish.name} 技能：最后 3 道结算，油炸菜美味 x1.3。`);
+          }
+        }
+      }
+    };
+
+    const startingDishPool = [
+      "friedChicken",
+      "cola",
+      "fries",
+      "onionRings",
+      "base22",
+      "base12",
+      "base21"
+    ];
+
+    const earlyShopPool = ["friedChicken", "cola", "fries", "onionRings", "sauceCup", "lemonSoda", "base22", "base12", "base21"];
+    const midShopPool = ["friedFish", "milkTea", "friedShrimp", "cheeseHotdog", "trayFries", "iceCola", "rice", "pickle", "lettuce"];
+    const lateShopPool = ["friedPlatter", "happyBucket", "doubleCola", "goldenChicken", "lateSnack", "cake", "pudding"];
+
+    const passivePool = [
+      { id: "fork", type: "passive", name: "叉子", cost: 12, desc: "肉类菜美味 +3。", tag: "meat", bonus: 3 },
+      { id: "chopsticks", type: "passive", name: "筷子", cost: 12, desc: "主食菜美味 +3。", tag: "staple", bonus: 3 },
+      { id: "pot", type: "passive", name: "小锅", cost: 14, desc: "汤类菜美味 +5。", tag: "soup", bonus: 5 },
+      { id: "seasoning", type: "passive", name: "调料罐", cost: 16, desc: "辣味菜美味 +4。", tag: "spicy", bonus: 4 },
+      { id: "dessertFork", type: "passive", name: "甜品叉", cost: 16, desc: "甜品菜美味 +4。", tag: "sweet", bonus: 4 }
+    ];
+
+    const activePool = [
+      { id: "deleteTicket", type: "active", name: "删除券", cost: 10, desc: "本回合或下一回合删除菜次数 +1。", apply() { extraRemoveCharges += 1; } },
+      { id: "bigDishTicket", type: "active", name: "催菜券", cost: 12, desc: "演示版：购买后获得 1 金币返利，后续可扩展为优先上大菜。", apply() { coins += 1; } }
+    ];
+
+    const characters = [
+      {
+        id: "miku",
+        name: "初音未来",
+        stomachRows: 4,
+        stomachCols: 4,
+        removeBonus: 1,
+        skillText: "删除菜次数 +1。"
+      }
+    ];
+
+    const baseRemoves = 1;
+
+    let grid;
+    let placed;
+    let phase;
+    let stomachRows;
+    let stomachCols;
+    let stomachExpandPrice;
+    let round;
+    let target;
+    let coins;
+    let uidSeed;
+    let recipeList;
+    let passives;
+    let shopOffers;
+    let toolOffer;
+    let activeTools;
+    let extraRemoveCharges;
+    let eraserPrice;
+    let eraserPending;
+    let dishUses;
+    let removesLeft;
+    let removeMode;
+    let displayScores;
+    let currentFlavor;
+    let selectedCharacter;
+    let pendingInitialRecipe;
+
+    const els = {
+      round: document.getElementById("round"),
+      target: document.getElementById("target"),
+      currentFlavor: document.getElementById("currentFlavor"),
+      used: document.getElementById("used"),
+      coins: document.getElementById("coins"),
+      phaseText: document.getElementById("phaseText"),
+      recipes: document.getElementById("recipes"),
+      stomach: document.getElementById("stomach"),
+      pending: document.getElementById("pending"),
+      codex: document.getElementById("codex"),
+      log: document.getElementById("log"),
+      shop: document.getElementById("shop"),
+      shopRecipes: document.getElementById("shopRecipes"),
+      shopDishes: document.getElementById("shopDishes"),
+      activeTools: document.getElementById("activeTools"),
+      passiveTools: document.getElementById("passiveTools"),
+      removeDish: document.getElementById("removeDish"),
+      settle: document.getElementById("settle"),
+      reset: document.getElementById("reset"),
+      expandStomach: document.getElementById("expandStomach"),
+      buyRecipe: document.getElementById("buyRecipe"),
+      buyTool: document.getElementById("buyTool"),
+      toolOfferDesc: document.getElementById("toolOfferDesc"),
+      buyEraser: document.getElementById("buyEraser"),
+      eraserDesc: document.getElementById("eraserDesc"),
+      eraserTargets: document.getElementById("eraserTargets"),
+      nextMeal: document.getElementById("nextMeal"),
+      coverStart: document.getElementById("coverStart"),
+      setupCharacter: document.getElementById("setupCharacter"),
+      setupRecipe: document.getElementById("setupRecipe"),
+      confirmStart: document.getElementById("confirmStart"),
+      backToCover: document.getElementById("backToCover"),
+      dishTooltip: document.getElementById("dishTooltip")
+    };
+
+    function showCover() {
+      document.body.className = "menu";
+    }
+
+    function showSetup() {
+      selectedCharacter = characters[0];
+      pendingInitialRecipe = createStartingRecipes()[0];
+      document.body.className = "setup";
+      renderSetup();
+    }
+
+    function renderSetup() {
+      els.setupCharacter.innerHTML = characters.map(character => `
+        <div class="choice-card selected">
+          <strong>${character.name}</strong>
+          <p>基础胃部：${character.stomachRows}x${character.stomachCols}<br>技能：${character.skillText}</p>
+        </div>
+      `).join("");
+
+      els.setupRecipe.innerHTML = `
+        <div class="choice-card selected">
+          <strong>${pendingInitialRecipe.name}</strong>
+          <p>馒头固定无限，其他菜从基础池随机抽 3 个。</p>
+          <p>菜品：${pendingInitialRecipe.items.map(formatSetupDish).join("、")}</p>
+        </div>
+      `;
+    }
+
+    function formatSetupDish(item) {
+      const id = item.id;
+      const dish = dishes[id];
+      const count = item.count === Infinity ? " 无限" : `x${item.count}`;
+      return `<span class="dish-link" data-dish-id="${id}">${dish.name}${count}</span>`;
+    }
+
+    function startRun() {
+      round = 1;
+      target = 110;
+      coins = 20;
+      stomachRows = selectedCharacter.stomachRows;
+      stomachCols = selectedCharacter.stomachCols;
+      stomachExpandPrice = 18;
+      recipeList = [{
+        ...pendingInitialRecipe,
+        items: pendingInitialRecipe.items.map(item => ({ ...item }))
+      }];
+      passives = [];
+      shopOffers = [
+        createShopOffer("friedChicken"),
+        createShopOffer("rice"),
+        createShopOffer("pickle")
+      ];
+      activeTools = [];
+      extraRemoveCharges = 0;
+      eraserPrice = 8;
+      eraserPending = false;
+      refreshToolOffer();
+      document.body.className = "";
+      startMeal();
+      log(`选择人物：${selectedCharacter.name}。技能：${selectedCharacter.skillText}`);
+      log("你是一名追求极品美味的食客。选择菜谱，开始这一顿饭。");
+    }
+
+    function createStartingRecipes() {
+      return [{
+        id: "recipe1",
+        name: "菜谱1",
+        desc: "初始菜谱，馒头固定无限，其他菜从基础池随机抽取。",
+        items: [
+          { id: "base11", count: Infinity },
+          ...sample(startingDishPool, 3).map(id => ({ id, count: initialDishCount(id) }))
+        ]
+      }];
+    }
+
+    function initialDishCount(id) {
+      const dish = dishes[id];
+      return dish.unlimited ? Infinity : dishLimit(dish);
+    }
+
+    function sample(list, count) {
+      const pool = [...list];
+      const result = [];
+      while (pool.length > 0 && result.length < count) {
+        const index = Math.floor(Math.random() * pool.length);
+        result.push(pool.splice(index, 1)[0]);
+      }
+      return result;
+    }
+
+    function startMeal() {
+      phase = "meal";
+      grid = Array.from({ length: stomachRows }, () => Array(stomachCols).fill(null));
+      placed = [];
+      dishUses = {};
+      recipeList.forEach(recipe => {
+        dishUses[recipe.id] = {};
+      });
+      removesLeft = baseRemoves + selectedCharacter.removeBonus + extraRemoveCharges;
+      extraRemoveCharges = 0;
+      removeMode = false;
+      displayScores = {};
+      currentFlavor = 0;
+      uidSeed = 1;
+      render();
+    }
+
+    function drawRecipe(recipe) {
+      if (phase !== "meal") {
+        log("当前在回合外准备阶段，先开始下一顿。");
+        return;
+      }
+      serveFromRecipe(recipe, `选择「${recipe.name}」`);
+    }
+
+    function cloneDish(base) {
+      return {
+        ...base,
+        baseId: dishIdOf(base),
+        tags: [...base.tags],
+        shape: base.shape.map(row => [...row]),
+        uid: `dish-${uidSeed++}`,
+        row: -1,
+        col: -1,
+        order: -1
+      };
+    }
+
+    function dishIdOf(dish) {
+      return Object.entries(dishes).find(([, value]) => value === dish)?.[0] || "";
+    }
+
+    function toggleRemoveMode() {
+      if (phase !== "meal") return;
+      if (removesLeft <= 0) {
+        log("本回合删除菜次数已经用完。");
+        return;
+      }
+      if (placed.length === 0) {
+        log("当前胃里没有菜可以删除。");
+        return;
+      }
+      removeMode = !removeMode;
+      log(removeMode ? "进入删除模式：点击胃里任意一道菜将其整道删除。" : "退出删除模式。");
+      render();
+    }
+
+    function removePlacedDish(uid) {
+      if (phase !== "meal" || !removeMode || removesLeft <= 0) return;
+      const dish = placed.find(item => item.uid === uid);
+      if (!dish) return;
+
+      for (let r = 0; r < stomachRows; r++) {
+        for (let c = 0; c < stomachCols; c++) {
+          if (grid[r][c] === uid) grid[r][c] = null;
+        }
+      }
+
+      placed = placed.filter(item => item.uid !== uid);
+      placed.forEach((item, index) => {
+        item.order = index;
+      });
+      removesLeft -= 1;
+      removeMode = false;
+      log(`删除 ${dish.name}，释放胃部空间。剩余删除次数：${removesLeft}`);
+      render();
+    }
+
+    function rotateShape(shape) {
+      const h = shape.length;
+      const w = shape[0].length;
+      const result = Array.from({ length: w }, () => Array(h).fill(0));
+      for (let r = 0; r < h; r++) {
+        for (let c = 0; c < w; c++) {
+          result[c][h - 1 - r] = shape[r][c];
+        }
+      }
+      return result;
+    }
+
+    function serveFromRecipe(recipe, prefix) {
+      const candidates = getRecipeCandidates(recipe);
+      if (candidates.length === 0) {
+        log(`${recipe.name} 里没有任何菜能放进当前胃空间。`);
+        return;
+      }
+      const candidate = weightedPick(candidates);
+      const option = candidate.options[Math.floor(Math.random() * candidate.options.length)];
+      const dish = cloneDish(option.base);
+      dish.baseId = option.id;
+      dish.shape = option.shape.map(row => [...row]);
+      placeDish(dish, option.row, option.col);
+      dishUses[recipe.id][option.id] = (dishUses[recipe.id][option.id] || 0) + 1;
+      log(`${prefix}，按占格权重随机上菜：${dish.name}，自动填入第 ${option.row + 1} 行第 ${option.col + 1} 列。`);
+      render();
+    }
+
+    function getRecipeCandidates(recipe) {
+      return recipe.items.flatMap(item => {
+        const dish = dishes[item.id];
+        if (!canServeDish(recipe, item)) return [];
+        const options = getDishPlacementOptions(item.id, dish);
+        if (options.length === 0) return [];
+        return [{ item, options, weight: dishArea(dish.shape) }];
+      });
+    }
+
+    function canServeDish(recipe, item) {
+      return item.count === Infinity || recipeDishUsed(recipe, item.id) < item.count;
+    }
+
+    function recipeDishUsed(recipe, id) {
+      return dishUses[recipe.id]?.[id] || 0;
+    }
+
+    function dishLimit(dish) {
+      return dish.maxCount || 2;
+    }
+
+    function dishArea(shape) {
+      return shape.reduce((sum, row) => sum + row.filter(Boolean).length, 0);
+    }
+
+    function weightedPick(candidates) {
+      const total = candidates.reduce((sum, item) => sum + item.weight, 0);
+      let roll = Math.random() * total;
+      for (const candidate of candidates) {
+        roll -= candidate.weight;
+        if (roll <= 0) return candidate;
+      }
+      return candidates[candidates.length - 1];
+    }
+
+    function getDishPlacementOptions(id, dish) {
+      const seenShapes = new Set();
+      const options = [];
+      let shape = dish.shape.map(row => [...row]);
+      for (let i = 0; i < 4; i++) {
+        const key = JSON.stringify(shape);
+        if (!seenShapes.has(key)) {
+          seenShapes.add(key);
+          findPlacements(shape).forEach(([row, col]) => {
+            options.push({ id, base: dish, shape: shape.map(line => [...line]), row, col });
+          });
+        }
+        shape = rotateShape(shape);
+      }
+      return options;
+    }
+
+    function placeDish(dish, row, col) {
+      dish.row = row;
+      dish.col = col;
+      dish.order = placed.length;
+      const occupiedCells = [];
+      placed.push(dish);
+
+      forEachShapeCell(dish.shape, row, col, (r, c) => {
+        grid[r][c] = dish.uid;
+        occupiedCells.push({ r, c });
+      });
+      occupiedCells.sort((a, b) => a.r - b.r || a.c - b.c);
+      dish.anchorRow = occupiedCells[0].r;
+      dish.anchorCol = occupiedCells[0].c;
+    }
+
+    function canPlace(shape, baseRow, baseCol) {
+      let ok = true;
+      forEachShapeCell(shape, baseRow, baseCol, (r, c) => {
+        if (r < 0 || r >= stomachRows || c < 0 || c >= stomachCols || grid[r][c]) {
+          ok = false;
+        }
+      });
+      return ok;
+    }
+
+    function findPlacements(shape) {
+      const result = [];
+      for (let r = 0; r < stomachRows; r++) {
+        for (let c = 0; c < stomachCols; c++) {
+          if (canPlace(shape, r, c)) result.push([r, c]);
+        }
+      }
+      return result;
+    }
+
+    function forEachShapeCell(shape, baseRow, baseCol, fn) {
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+          if (shape[r][c]) fn(baseRow + r, baseCol + c);
+        }
+      }
+    }
+
+    async function settleMeal() {
+      if (phase !== "meal") {
+        log("当前不在吃饭阶段。");
+        return;
+      }
+      if (placed.length === 0) {
+        log("还没吃任何东西。");
+        return;
+      }
+
+      phase = "settling";
+      removeMode = false;
+      const ordered = [...placed].sort(positionSort);
+      const ctx = {
+        globalBonus: 0,
+        tagBonus: { meat: 0, fried: 0, staple: 0, fresh: 0, drink: 0, sweet: 0, spicy: 0, soup: 0 },
+        tagMultiplier: { meat: 1, fried: 1, staple: 1, fresh: 1, drink: 1, sweet: 1, spicy: 1, soup: 1 },
+        dishBonus: Object.fromEntries(placed.map(dish => [dish.uid, 0])),
+        dishMultiplier: Object.fromEntries(placed.map(dish => [dish.uid, 1])),
+        logs: []
+      };
+      passives.forEach(item => {
+        ctx.tagBonus[item.tag] += item.bonus;
+        ctx.logs.push(`被动道具「${item.name}」生效：${item.desc}`);
+      });
+
+      currentFlavor = 0;
+      displayScores = computeScores(ctx);
+      render();
+      log("所有菜先标出当前美味值。");
+      ctx.logs.splice(0).forEach(line => log(line));
+      await sleep(500);
+
+      log("=== 技能阶段：从上到下，从左到右 ===");
+      for (const dish of ordered) {
+        const oldLogCount = ctx.logs.length;
+        const beforeScores = computeScores(ctx);
+        await showSkillText(dish, skillTitle(dish));
+        dish.skill(ctx, dish);
+        ctx.logs.slice(oldLogCount).forEach(line => log(line));
+        displayScores = computeScores(ctx);
+        render();
+        await showScoreDeltas(beforeScores, displayScores);
+        await sleep(350);
+      }
+
+      log("=== 美味阶段：从上到下，从左到右 ===");
+      let flavor = 0;
+      const finalScores = computeScores(ctx);
+      for (const dish of ordered) {
+        const tagScore = dish.tags.reduce((sum, tag) => sum + (ctx.tagBonus[tag] || 0), 0);
+        const tagMultiplier = dish.tags.reduce((mult, tag) => mult * (ctx.tagMultiplier[tag] || 1), 1);
+        const score = finalScores[dish.uid];
+        flavor += score;
+        log(`${dish.name}：(${dish.base} + 全局 ${ctx.globalBonus} + 标签 ${tagScore} + 自身 ${ctx.dishBonus[dish.uid]}) x 标签倍率 ${tagMultiplier.toFixed(2)} x 自身倍率 ${ctx.dishMultiplier[dish.uid].toFixed(2)} = ${score}`);
+        await flyScoreToTotal(dish, score);
+        currentFlavor += score;
+        delete displayScores[dish.uid];
+        render();
+        await sleep(160);
+      }
+
+      const finalFlavor = flavor;
+      log(`本顿饭最终美味值：${finalFlavor} / ${target}`, finalFlavor >= target ? "ok" : "fail");
+      await sleep(450);
+
+      if (finalFlavor >= target) {
+        const reward = 10 + Math.floor((finalFlavor - target) / 10);
+        coins += reward;
+        round += 1;
+        target += 35;
+        phase = "shop";
+        eraserPrice = Math.max(1, Math.ceil(eraserPrice / 2));
+        eraserPending = false;
+        refreshShop();
+      refreshToolOffer();
+        log(`过关！获得 ${reward} 金币。进入回合外准备阶段。`, "ok");
+      } else {
+        phase = "failed";
+        log("失败：没有达到本关目标美味值。点击重开 Demo 再试。", "fail");
+      }
+      render();
+    }
+
+    function positionSort(a, b) {
+      if (a.row !== b.row) return a.row - b.row;
+      return a.col - b.col;
+    }
+
+    function countNeighborTags(dish, tags) {
+      const seen = new Set();
+      forEachShapeCell(dish.shape, dish.row, dish.col, (r, c) => {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr < 0 || nr >= stomachRows || nc < 0 || nc >= stomachCols) return;
+          const uid = grid[nr][nc];
+          if (!uid || uid === dish.uid || seen.has(uid)) return;
+          const other = placed.find(item => item.uid === uid);
+          if (other && other.tags.some(tag => tags.includes(tag))) {
+            seen.add(uid);
+          }
+        });
+      });
+      return seen.size;
+    }
+
+    function neighborTagSet(dish) {
+      const result = new Set();
+      const seen = new Set();
+      forEachShapeCell(dish.shape, dish.row, dish.col, (r, c) => {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr < 0 || nr >= stomachRows || nc < 0 || nc >= stomachCols) return;
+          const uid = grid[nr][nc];
+          if (!uid || uid === dish.uid || seen.has(uid)) return;
+          seen.add(uid);
+          const other = placed.find(item => item.uid === uid);
+          if (other) other.tags.forEach(tag => result.add(tag));
+        });
+      });
+      return result;
+    }
+
+    function countLineTags(dish, lineType, tags) {
+      const seen = new Set();
+      const rows = new Set();
+      const cols = new Set();
+      forEachShapeCell(dish.shape, dish.row, dish.col, (r, c) => {
+        rows.add(r);
+        cols.add(c);
+      });
+
+      placed.forEach(other => {
+        if (other.uid === dish.uid) return;
+        let matchedLine = false;
+        forEachShapeCell(other.shape, other.row, other.col, (r, c) => {
+          if (lineType === "row" && rows.has(r)) matchedLine = true;
+          if (lineType === "col" && cols.has(c)) matchedLine = true;
+        });
+        if (matchedLine && other.tags.some(tag => tags.includes(tag))) {
+          seen.add(other.uid);
+        }
+      });
+
+      return seen.size;
+    }
+
+    function countTagsBefore(order, tags) {
+      return placed
+        .filter(dish => dish.order < order)
+        .filter(dish => dish.tags.some(tag => tags.includes(tag)))
+        .length;
+    }
+
+    function computeScores(ctx) {
+      return Object.fromEntries(placed.map(dish => {
+        const tagScore = dish.tags.reduce((sum, tag) => sum + (ctx.tagBonus[tag] || 0), 0);
+        const tagMultiplier = dish.tags.reduce((mult, tag) => mult * (ctx.tagMultiplier[tag] || 1), 1);
+        const raw = (dish.base + ctx.globalBonus + tagScore + ctx.dishBonus[dish.uid]) * tagMultiplier * (ctx.dishMultiplier[dish.uid] || 1);
+        return [dish.uid, Math.max(0, Math.round(raw))];
+      }));
+    }
+
+    function multiplyTag(ctx, tag, multiplier) {
+      ctx.tagMultiplier[tag] = (ctx.tagMultiplier[tag] || 1) * multiplier;
+    }
+
+    function multiplyDish(ctx, uid, multiplier) {
+      ctx.dishMultiplier[uid] = (ctx.dishMultiplier[uid] || 1) * multiplier;
+    }
+
+    function countTag(tag) {
+      return placed.filter(dish => dish.tags.includes(tag)).length;
+    }
+
+    function skillTitle(dish) {
+      return dish.skillText.split("：")[0] || "技能触发";
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function showSkillText(dish, text) {
+      const anchor = dishAnchorEl(dish);
+      if (!anchor) return sleep(350);
+
+      const rect = anchor.getBoundingClientRect();
+      const el = document.createElement("div");
+      el.className = "float-text";
+      el.textContent = text;
+      el.style.left = `${rect.left + rect.width / 2 - 45}px`;
+      el.style.top = `${rect.top - 4}px`;
+      document.body.appendChild(el);
+      requestAnimationFrame(() => el.classList.add("show"));
+      await sleep(620);
+      el.remove();
+    }
+
+    async function showScoreDeltas(beforeScores, afterScores) {
+      const changed = placed
+        .map(dish => ({ dish, delta: (afterScores[dish.uid] || 0) - (beforeScores[dish.uid] || 0) }))
+        .filter(item => item.delta !== 0);
+
+      if (changed.length === 0) return;
+
+      changed.forEach(({ dish, delta }) => {
+        const anchor = dishAnchorEl(dish);
+        if (!anchor) return;
+
+        const rect = anchor.getBoundingClientRect();
+        const el = document.createElement("div");
+        el.className = `delta-text${delta < 0 ? " negative" : ""}`;
+        el.textContent = delta > 0 ? `+${delta}` : `${delta}`;
+        el.style.left = `${rect.left + rect.width / 2 - 14}px`;
+        el.style.top = `${rect.top - 8}px`;
+        document.body.appendChild(el);
+        requestAnimationFrame(() => el.classList.add("show"));
+        setTimeout(() => el.remove(), 700);
+      });
+
+      await sleep(720);
+    }
+
+    async function flyScoreToTotal(dish, score) {
+      const anchor = dishAnchorEl(dish);
+      if (!anchor) return sleep(250);
+
+      const from = anchor.getBoundingClientRect();
+      const to = els.currentFlavor.getBoundingClientRect();
+      const el = document.createElement("div");
+      el.className = "fly-score";
+      el.textContent = `+${score}`;
+      el.style.left = `${from.left + from.width / 2 - 18}px`;
+      el.style.top = `${from.top - 12}px`;
+      document.body.appendChild(el);
+
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top - 12);
+      requestAnimationFrame(() => {
+        el.style.transform = `translate(${dx}px, ${dy}px) scale(0.35)`;
+        el.style.opacity = "0.2";
+      });
+      await sleep(700);
+      el.remove();
+    }
+
+    function dishAnchorEl(dish) {
+      return document.querySelector(`[data-dish-anchor="${dish.uid}"]`);
+    }
+
+    function usedCells() {
+      return grid.flat().filter(Boolean).length;
+    }
+
+    function totalCells() {
+      return stomachRows * stomachCols;
+    }
+
+    function refreshShop() {
+      const ids = shopPoolForRound();
+      shopOffers = Array.from({ length: 3 }, () => createShopOffer(ids[Math.floor(Math.random() * ids.length)]));
+    }
+
+    function refreshToolOffer() {
+      const pool = [...activePool, ...passivePool];
+      toolOffer = pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function shopPoolForRound() {
+      if (round <= 2) return earlyShopPool;
+      if (round <= 5) return [...earlyShopPool, ...midShopPool];
+      return [...earlyShopPool, ...midShopPool, ...lateShopPool];
+    }
+
+    function createShopOffer(id) {
+      return { id, count: shopOfferCount(id), sold: false };
+    }
+
+    function shopOfferCount(id) {
+      return dishLimit(dishes[id]);
+    }
+
+    function spend(cost) {
+      if (coins < cost) {
+        log(`金币不足，需要 ${cost} 金币。`);
+        return false;
+      }
+      coins -= cost;
+      return true;
+    }
+
+    function expandStomach() {
+      if (phase !== "shop") return;
+      if (stomachRows >= maxSize && stomachCols >= maxSize) {
+        log("胃部空间已经扩展到 Demo 上限。");
+        return;
+      }
+      const cost = stomachExpandPrice;
+      if (!spend(cost)) return;
+      stomachRows += 1;
+      stomachCols += 1;
+      stomachExpandPrice += 12;
+      log(`扩展胃部空间成功：现在是 ${stomachRows}x${stomachCols}。`);
+      render();
+    }
+
+    function buyRecipeSlot() {
+      if (phase !== "shop") return;
+      const cost = 20 + (recipeList.length - 1) * 10;
+      if (!spend(cost)) return;
+      const nextIndex = recipeList.length + 1;
+      recipeList.push({
+        id: `recipe${nextIndex}`,
+        name: `菜谱${nextIndex}`,
+        desc: "新菜谱槽位，可在回合外放入菜品来控制随机池。",
+        items: []
+      });
+      log(`购买菜谱槽位成功，解锁「菜谱${nextIndex}」。`);
+      render();
+    }
+
+    function buyTool() {
+      if (phase !== "shop") return;
+      if (!toolOffer) refreshToolOffer();
+      if (!spend(toolOffer.cost)) return;
+      if (toolOffer.type === "passive") {
+        passives.push(toolOffer);
+      } else {
+        activeTools.push(toolOffer);
+        toolOffer.apply();
+      }
+      log(`购买${toolTypeName(toolOffer)}道具「${toolOffer.name}」：${toolOffer.desc}`);
+      refreshToolOffer();
+      render();
+    }
+
+    function buyEraser() {
+      if (phase !== "shop") return;
+      if (eraserPending) {
+        log("已经购买了橡皮擦，请先选择一个菜谱里的菜品。");
+        return;
+      }
+      if (!spend(eraserPrice)) return;
+      eraserPending = true;
+      log(`购买橡皮擦。请选择一个菜谱中的有限数量菜品，使其数量 -1。`);
+      eraserPrice = Math.max(1, Math.ceil(eraserPrice * 1.5));
+      render();
+    }
+
+    function useEraser(recipe, item) {
+      if (phase !== "shop" || !eraserPending || item.count === Infinity) return;
+      item.count -= 1;
+      if (item.count <= 0) {
+        recipe.items = recipe.items.filter(entry => entry !== item);
+      }
+      eraserPending = false;
+      log(`橡皮擦生效：「${recipe.name}」中的「${dishes[item.id].name}」数量 -1。`);
+      render();
+    }
+
+    function toolTypeName(tool) {
+      return tool.type === "active" ? "主动" : "被动";
+    }
+
+    function addDishToRecipe(offer, recipe) {
+      if (phase !== "shop") return;
+      if (!spend(9)) return;
+      const item = recipe.items.find(entry => entry.id === offer.id);
+      if (item) {
+        item.count += offer.count;
+      } else {
+        recipe.items.push({ id: offer.id, count: offer.count });
+      }
+      log(`将「${dishes[offer.id].name} x${offer.count}」加入「${recipe.name}」。`);
+      offer.sold = true;
+      render();
+    }
+
+    function nextMeal() {
+      if (phase !== "shop") return;
+      startMeal();
+      log(`第 ${round} 关开始。目标美味值：${target}。`);
+    }
+
+    function render() {
+      els.round.textContent = round;
+      els.target.textContent = target;
+      els.currentFlavor.textContent = currentFlavor;
+      els.used.textContent = `${usedCells()}/${totalCells()}`;
+      els.coins.textContent = coins;
+      els.phaseText.textContent = phaseText();
+      document.body.classList.toggle("shop-phase", phase === "shop");
+      els.shop.classList.toggle("active", phase === "shop");
+
+      renderRecipes();
+      renderStomach();
+      renderPending();
+      renderCodex();
+      renderShop();
+      renderToolLanes();
+
+      els.removeDish.disabled = phase !== "meal" || removesLeft <= 0 || placed.length === 0;
+      els.removeDish.textContent = removeMode ? `取消删除（${removesLeft}）` : `删除菜：${removesLeft}`;
+      els.settle.disabled = phase !== "meal";
+    }
+
+    function renderToolLanes() {
+      els.activeTools.textContent = activeTools.length > 0 ? activeTools.map(item => item.name).join("、") : "无";
+      els.passiveTools.textContent = passives.length > 0 ? passives.map(item => item.name).join("、") : "无";
+    }
+
+    function phaseText() {
+      if (phase === "meal") return `吃饭阶段：选择菜谱上菜。删除菜 ${removesLeft} 次。`;
+      if (phase === "settling") return "结算阶段：先触发技能，再把每道菜的美味值飞入总美味。";
+      if (phase === "failed") return "本顿饭失败。点击重开 Demo 再试。";
+      return "回合外准备：扩胃、买菜进菜谱、购买主动/被动道具，然后开始下一顿。";
+    }
+
+    function renderRecipes() {
+      els.recipes.innerHTML = "";
+      recipeList.forEach(recipe => {
+        const btn = document.createElement("button");
+        btn.className = "recipe";
+        btn.disabled = phase !== "meal";
+        btn.innerHTML = `<strong>${recipe.name}</strong><span>菜品：${recipe.items.map(item => formatRecipeDish(recipe, item)).join("、")}</span>`;
+        btn.addEventListener("click", () => drawRecipe(recipe));
+        els.recipes.appendChild(btn);
+      });
+    }
+
+    function formatRecipeDish(recipe, item) {
+      const id = item.id;
+      const dish = dishes[id];
+      const count = item.count === Infinity ? " 无限" : `x${item.count}`;
+      return `<span class="dish-link" data-dish-id="${id}">${dish.name}${count}</span>`;
+    }
+
+    function renderStomach() {
+      els.stomach.innerHTML = "";
+      els.stomach.style.setProperty("--stomach-cols", stomachCols);
+      for (let r = 0; r < stomachRows; r++) {
+        for (let c = 0; c < stomachCols; c++) {
+          const cell = document.createElement("div");
+          const uid = grid[r][c];
+          cell.className = "cell";
+          if (uid) {
+            const dish = placed.find(item => item.uid === uid);
+            cell.classList.add("filled");
+            if (grid[r][c + 1] === uid) cell.classList.add("connect-right");
+            if (grid[r + 1] && grid[r + 1][c] === uid) cell.classList.add("connect-down");
+            if (isDishAnchorCell(dish, r, c)) cell.classList.add("anchor");
+            if (removeMode) cell.classList.add("remove-target");
+            cell.style.background = dish.color;
+            cell.style.setProperty("--dish-color", dish.color);
+            if (isDishAnchorCell(dish, r, c)) {
+              cell.dataset.dishAnchor = dish.uid;
+              cell.dataset.dishId = dish.baseId;
+              cell.classList.add("dish-hover");
+              const scoreBadge = displayScores[dish.uid] !== undefined
+                ? `<span class="flavor-badge">${displayScores[dish.uid]}</span>`
+                : "";
+              cell.innerHTML = `<span class="order">${dish.order + 1}</span>${dish.name}${scoreBadge}`;
+            } else {
+              cell.innerHTML = "";
+            }
+            cell.addEventListener("click", () => removePlacedDish(uid));
+          }
+          els.stomach.appendChild(cell);
+        }
+      }
+    }
+
+    function isDishAnchorCell(dish, row, col) {
+      return row === (dish.anchorRow ?? dish.row) && col === (dish.anchorCol ?? dish.col);
+    }
+
+    function renderPending() {
+      els.pending.innerHTML = `<div class="pending-title">上菜提示</div><div>点击菜谱后，系统会自动随机菜品和摆放位置。当前已上菜：${placed.length} 道，剩余删除菜：${removesLeft} 次。</div>`;
+    }
+
+    function renderCodex() {
+      renderCodexInto(els.codex);
+    }
+
+    function renderCodexInto(container) {
+      container.innerHTML = "";
+      Object.entries(dishes).forEach(([id, dish]) => {
+        const card = document.createElement("div");
+        card.className = "codex-card";
+        card.dataset.dishId = id;
+        card.classList.add("dish-hover");
+        card.innerHTML = `
+          <div class="codex-head">
+            <strong>${dish.name}</strong>
+            ${codexShapeHtml(dish)}
+          </div>
+          <div class="codex-meta">
+            大小：${shapeSizeText(dish.shape)} ｜ 默认购买数量：${dish.unlimited ? "无限" : `x${dishLimit(dish)}`} ｜ 随机权重：${dishArea(dish.shape)}<br>
+            标签：${formatTags(dish.tags)}<br>
+            美味值：${dish.base}<br>
+            技能：${dish.skillText}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function codexShapeHtml(dish) {
+      const colsCount = dish.shape[0].length;
+      const cells = dish.shape.flat().map(v => `<div class="codex-mini${v ? "" : " empty"}" style="--dish-color: ${dish.color};"></div>`).join("");
+      return `<div class="codex-shape" style="grid-template-columns: repeat(${colsCount}, 14px);">${cells}</div>`;
+    }
+
+    function shapeSizeText(shape) {
+      return `${shape.length}x${shape[0].length}`;
+    }
+
+    function formatTags(tags) {
+      return tags.map(tag => tagNames[tag] || tag).join("、");
+    }
+
+    function showDishTooltip(id, event) {
+      const dish = dishes[id];
+      if (!dish) return;
+
+      els.dishTooltip.innerHTML = `
+        <h3>${dish.name}</h3>
+        <div class="tooltip-body">
+          ${codexShapeHtml(dish)}
+          <div>大小：${shapeSizeText(dish.shape)}</div>
+          <div>默认购买数量：${dish.unlimited ? "无限" : `x${dishLimit(dish)}`}</div>
+          <div>随机权重：${dishArea(dish.shape)}</div>
+          <div>美味值：<strong>${dish.base}</strong></div>
+          <div class="tooltip-tags">${dish.tags.map(tag => `<span class="tooltip-tag">${tagNames[tag] || tag}</span>`).join("")}</div>
+          <div>技能：${dish.skillText}</div>
+        </div>
+      `;
+      els.dishTooltip.classList.add("visible");
+      moveDishTooltip(event);
+    }
+
+    function moveDishTooltip(event) {
+      if (!els.dishTooltip.classList.contains("visible")) return;
+      const pad = 16;
+      const rect = els.dishTooltip.getBoundingClientRect();
+      let left = event.clientX + 18;
+      let top = event.clientY + 18;
+      if (left + rect.width + pad > window.innerWidth) left = event.clientX - rect.width - 18;
+      if (top + rect.height + pad > window.innerHeight) top = event.clientY - rect.height - 18;
+      els.dishTooltip.style.left = `${Math.max(pad, left)}px`;
+      els.dishTooltip.style.top = `${Math.max(pad, top)}px`;
+    }
+
+    function hideDishTooltip() {
+      els.dishTooltip.classList.remove("visible");
+    }
+
+    function renderShop() {
+      els.expandStomach.textContent = stomachRows >= maxSize && stomachCols >= maxSize
+        ? "胃部已满级"
+        : `扩展胃部空间（${stomachExpandPrice} 金币）`;
+      els.buyRecipe.textContent = `购买菜谱槽位（${20 + (recipeList.length - 1) * 10} 金币）`;
+      if (toolOffer) {
+        els.toolOfferDesc.textContent = `类型：${toolTypeName(toolOffer)}道具｜价格：${toolOffer.cost} 金币｜效果：${toolOffer.desc}`;
+        els.buyTool.textContent = `购买${toolTypeName(toolOffer)}：${toolOffer.name}（${toolOffer.cost} 金币）`;
+      }
+      els.eraserDesc.textContent = `选择一个菜谱中的一个有限数量菜品，使其数量 -1。当前价格：${eraserPrice} 金币。每次购买后价格 x1.5；每回合结束进入商店时价格减半。`;
+      els.buyEraser.textContent = eraserPending ? "请选择要擦除的菜品" : `购买橡皮擦（${eraserPrice} 金币）`;
+      renderEraserTargets();
+      renderShopRecipes();
+
+      els.shopDishes.innerHTML = "";
+      shopOffers.forEach(offer => {
+        const dish = dishes[offer.id];
+        const card = document.createElement("div");
+        card.className = "shop-card";
+        if (offer.sold) card.classList.add("sold-out");
+        card.dataset.dishId = offer.id;
+        card.classList.add("dish-hover");
+        card.innerHTML = `
+          <div class="codex-head">
+            <strong>${dish.name} x${offer.count}</strong>
+            ${codexShapeHtml(dish)}
+          </div>
+          <span>
+            价格：9 金币 ｜ 大小：${shapeSizeText(dish.shape)} ｜ 购买数量：x${offer.count} ｜ 随机权重：${dishArea(dish.shape)}<br>
+            标签：${formatTags(dish.tags)}<br>
+            美味值：${dish.base}<br>
+            技能：${dish.skillText}
+          </span>
+          <div class="recipe-buttons"></div>
+        `;
+        const buttons = card.querySelector(".recipe-buttons");
+        if (offer.sold) {
+          buttons.innerHTML = "<button class=\"ghost\" disabled>已售空</button>";
+        } else {
+          recipeList.forEach(recipe => {
+            const btn = document.createElement("button");
+            btn.className = "ghost";
+            btn.textContent = `加入${recipe.name}`;
+            btn.disabled = phase !== "shop";
+            btn.addEventListener("click", () => addDishToRecipe(offer, recipe));
+            buttons.appendChild(btn);
+          });
+        }
+        els.shopDishes.appendChild(card);
+      });
+    }
+
+    function renderShopRecipes() {
+      els.shopRecipes.innerHTML = "";
+      recipeList.forEach(recipe => {
+        const card = document.createElement("div");
+        card.className = "shop-card";
+        card.innerHTML = `<strong>${recipe.name}</strong><span class="recipe-line">菜品：${recipe.items.map(item => formatRecipeDish(recipe, item)).join("、") || "空"}</span>`;
+        els.shopRecipes.appendChild(card);
+      });
+    }
+
+    function renderEraserTargets() {
+      els.eraserTargets.innerHTML = "";
+      recipeList.forEach(recipe => {
+        recipe.items
+          .filter(item => item.count !== Infinity)
+          .forEach(item => {
+            const btn = document.createElement("button");
+            btn.className = "ghost";
+            btn.textContent = `${recipe.name}：${dishes[item.id].name}x${item.count}`;
+            btn.disabled = !eraserPending || item.count <= 0;
+            btn.dataset.dishId = item.id;
+            btn.addEventListener("click", () => useEraser(recipe, item));
+            els.eraserTargets.appendChild(btn);
+          });
+      });
+      if (!els.eraserTargets.children.length) {
+        els.eraserTargets.textContent = "当前没有可擦除的有限数量菜品。";
+      }
+    }
+
+    function shapeHtml(shape) {
+      const colsCount = shape[0].length;
+      const cells = shape.flat().map(v => `<div class="mini${v ? "" : " empty"}"></div>`).join("");
+      return `<div class="shape" style="grid-template-columns: repeat(${colsCount}, 18px);">${cells}</div>`;
+    }
+
+    function log(message, type = "") {
+      const p = document.createElement("p");
+      if (type) p.className = type;
+      p.textContent = message;
+      els.log.prepend(p);
+    }
+
+    els.removeDish.addEventListener("click", toggleRemoveMode);
+    els.settle.addEventListener("click", settleMeal);
+    els.expandStomach.addEventListener("click", expandStomach);
+    els.buyRecipe.addEventListener("click", buyRecipeSlot);
+    els.buyTool.addEventListener("click", buyTool);
+    els.buyEraser.addEventListener("click", buyEraser);
+    els.nextMeal.addEventListener("click", nextMeal);
+    els.reset.addEventListener("click", () => {
+      els.log.innerHTML = "";
+      showCover();
+    });
+    els.coverStart.addEventListener("click", showSetup);
+    els.confirmStart.addEventListener("click", () => {
+      els.log.innerHTML = "";
+      startRun();
+    });
+    els.backToCover.addEventListener("click", showCover);
+    document.addEventListener("mouseover", event => {
+      const target = event.target.closest("[data-dish-id]");
+      if (target) showDishTooltip(target.dataset.dishId, event);
+    });
+    document.addEventListener("mousemove", event => {
+      moveDishTooltip(event);
+    });
+    document.addEventListener("mouseout", event => {
+      const target = event.target.closest("[data-dish-id]");
+      if (target && !target.contains(event.relatedTarget)) hideDishTooltip();
+    });
+
+    showCover();
+  </script>
+</body>
+</html>
